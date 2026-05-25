@@ -1,0 +1,3060 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClearCard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #14142f;
+        --text: #242647;
+        --muted: #76799b;
+        --line: rgba(255, 255, 255, 0.48);
+        --glass: rgba(255, 255, 255, 0.58);
+        --glass-strong: rgba(255, 255, 255, 0.74);
+        --purple: #7664ff;
+        --pink: #f36ab6;
+        --blue: #46a3ff;
+        --cyan: #5ce1d8;
+        --danger: #e24f66;
+        --shadow: 0 24px 70px rgba(75, 69, 145, 0.18);
+        --glow: 0 0 34px rgba(118, 100, 255, 0.24);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 12% 8%, rgba(243, 106, 182, 0.44), transparent 22rem),
+          radial-gradient(circle at 83% 12%, rgba(70, 163, 255, 0.42), transparent 24rem),
+          radial-gradient(circle at 45% 90%, rgba(118, 100, 255, 0.32), transparent 28rem),
+          linear-gradient(135deg, #f9f7ff 0%, #f3fbff 45%, #fff6fb 100%);
+        overflow-x: hidden;
+      }
+
+      body.logged-out .sidebar .nav,
+      body.logged-out .sidebar-foot,
+      body.logged-out .quick-panel,
+      body.logged-out .mobile-nav {
+        display: none;
+      }
+
+      body.logged-out .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: auto;
+      }
+
+      body.logged-out .main-stage {
+        min-height: auto;
+      }
+
+      body.logged-out .sidebar {
+        position: static;
+        height: auto;
+      }
+
+      body.logged-out .login-screen {
+        min-height: auto;
+      }
+
+      body.clinic-mode .sidebar .nav,
+      body.clinic-mode .sidebar-foot,
+      body.clinic-mode .quick-panel,
+      body.clinic-mode .mobile-nav {
+        display: none;
+      }
+
+      body.clinic-mode .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      body.clinic-mode .sidebar {
+        position: static;
+        height: auto;
+      }
+
+      body.clinic-mode {
+        background:
+          radial-gradient(circle at 14% 8%, rgba(255, 169, 77, 0.5), transparent 24rem),
+          radial-gradient(circle at 86% 10%, rgba(255, 107, 107, 0.38), transparent 24rem),
+          radial-gradient(circle at 44% 90%, rgba(255, 199, 87, 0.3), transparent 28rem),
+          linear-gradient(135deg, #fff7ec 0%, #fff2e1 45%, #fff9f4 100%);
+      }
+
+      body.clinic-mode .logo,
+      body.clinic-mode .action,
+      body.clinic-mode .segmented button.active {
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent),
+          linear-gradient(135deg, #ff8a3d, #ff5f6d 58%, #ffc857);
+        box-shadow: 0 14px 32px rgba(255, 138, 61, 0.28);
+      }
+
+      body.clinic-mode .action.secondary {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.62);
+        box-shadow: none;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.32) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.3) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(to bottom, black, transparent 72%);
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        cursor: pointer;
+      }
+
+      .app-shell {
+        width: min(1440px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 22px;
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr) 320px;
+        gap: 18px;
+      }
+
+      .demo-banner {
+        width: min(1440px, calc(100% - 44px));
+        margin: 18px auto -4px;
+        padding: 12px 16px;
+        border-radius: 22px;
+        color: #5b4f96;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        font-weight: 900;
+        box-shadow: 0 14px 34px rgba(75, 69, 145, 0.12);
+      }
+
+      body.clinic-mode .demo-banner {
+        color: #8a4b12;
+      }
+
+      .glass {
+        border: 1px solid var(--line);
+        background: var(--glass);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar,
+      .main-stage,
+      .quick-panel,
+      .floating-card,
+      .login-panel,
+      .form-panel,
+      .call-panel,
+      .clinic-panel {
+        border-radius: 28px;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 22px;
+        height: calc(100vh - 44px);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo {
+        width: 48px;
+        height: 48px;
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px;
+        color: white;
+        background:
+          radial-gradient(circle at 24% 18%, rgba(255, 255, 255, 0.72), transparent 16px),
+          radial-gradient(circle at 82% 82%, rgba(92, 225, 216, 0.34), transparent 18px),
+          linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)),
+          linear-gradient(135deg, var(--purple) 0%, var(--pink) 54%, var(--blue) 100%);
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.54);
+        box-shadow:
+          0 16px 34px rgba(118, 100, 255, 0.34),
+          inset 0 1px 0 rgba(255, 255, 255, 0.52);
+      }
+
+      .logo::before {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border-radius: inherit;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.28), transparent 48%);
+        pointer-events: none;
+      }
+
+      .logo svg {
+        position: relative;
+        width: 32px;
+        height: 32px;
+        filter: drop-shadow(0 8px 14px rgba(34, 31, 84, 0.22));
+      }
+
+      .brand h1,
+      .login-title h1 {
+        margin: 0;
+        color: var(--ink);
+        letter-spacing: 0;
+      }
+
+      .brand h1 {
+        font-size: 22px;
+      }
+
+      .brand p,
+      .muted {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .nav {
+        display: grid;
+        gap: 10px;
+      }
+
+      .nav button,
+      .mobile-nav button {
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.36);
+        transition:
+          transform 180ms ease,
+          background 180ms ease,
+          box-shadow 180ms ease,
+          color 180ms ease;
+      }
+
+      .nav button {
+        min-height: 48px;
+        border-radius: 18px;
+        padding: 0 13px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 800;
+      }
+
+      .nav button:hover,
+      .mobile-nav button:hover,
+      .action:hover,
+      .remove-card:hover {
+        transform: translateY(-2px);
+      }
+
+      .nav button.active,
+      .mobile-nav button.active {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.78);
+        box-shadow: 0 14px 30px rgba(118, 100, 255, 0.16);
+      }
+
+      .sidebar-foot {
+        margin-top: auto;
+        padding: 14px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.46);
+      }
+
+      .main-stage {
+        min-width: 0;
+        padding: 24px;
+        background: rgba(255, 255, 255, 0.34);
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        overflow: hidden;
+      }
+
+      .quick-panel {
+        position: sticky;
+        top: 22px;
+        height: calc(100vh - 44px);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .screen {
+        display: none;
+        animation: fadeUp 260ms ease both;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 18px;
+        align-items: start;
+        margin-bottom: 22px;
+      }
+
+      .eyebrow {
+        color: #7770a5;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .hero h2,
+      .screen-title h2,
+      .login-title h1 {
+        margin: 7px 0 0;
+        font-size: clamp(32px, 5vw, 58px);
+        line-height: 0.98;
+        color: var(--ink);
+      }
+
+      .hero p,
+      .screen-title p,
+      .login-title p {
+        max-width: 650px;
+        margin: 12px 0 0;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .stats {
+        min-width: 240px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .stat {
+        padding: 14px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.58);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 26px;
+        color: var(--ink);
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+
+      .action {
+        min-height: 46px;
+        border-radius: 999px;
+        padding: 0 17px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: white;
+        font-weight: 900;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.24), transparent),
+          linear-gradient(135deg, var(--purple), var(--pink));
+        box-shadow: 0 14px 30px rgba(118, 100, 255, 0.28);
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease;
+      }
+
+      .action.secondary {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        box-shadow: none;
+      }
+
+      .icon {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        stroke-width: 2.35;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: 0 0 auto;
+      }
+
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 16px;
+      }
+
+      .insurance-card {
+        grid-column: span 6;
+        min-height: 290px;
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.54);
+        background:
+          linear-gradient(150deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.34)),
+          radial-gradient(circle at 88% 10%, rgba(70, 163, 255, 0.25), transparent 13rem);
+        box-shadow: 0 22px 48px rgba(60, 57, 128, 0.14);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        transition:
+          transform 200ms ease,
+          box-shadow 200ms ease,
+          border-color 200ms ease;
+      }
+
+      .insurance-card:hover {
+        transform: translateY(-5px) rotateX(1deg);
+        box-shadow: 0 28px 70px rgba(75, 69, 145, 0.22);
+        border-color: rgba(255, 255, 255, 0.8);
+      }
+
+      .insurance-card.primary {
+        grid-column: span 7;
+        min-height: 320px;
+        color: white;
+        background:
+          linear-gradient(145deg, rgba(255, 255, 255, 0.18), transparent),
+          radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.28), transparent 10rem),
+          linear-gradient(135deg, #6658ff 0%, #ce62d8 52%, #46a3ff 100%);
+        box-shadow: 0 30px 80px rgba(118, 100, 255, 0.34);
+      }
+
+      .insurance-card::after {
+        content: "";
+        position: absolute;
+        width: 190px;
+        height: 190px;
+        border-radius: 50%;
+        right: -80px;
+        bottom: -100px;
+        background: rgba(255, 255, 255, 0.22);
+        filter: blur(2px);
+      }
+
+      .card-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .insurance-card h3 {
+        margin: 0;
+        font-size: 22px;
+        color: inherit;
+      }
+
+      .insurance-card p {
+        margin: 7px 0 0;
+        color: inherit;
+        opacity: 0.72;
+        line-height: 1.4;
+      }
+
+      .card-mark {
+        width: 54px;
+        height: 42px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        font-weight: 950;
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.66);
+        border: 1px solid rgba(255, 255, 255, 0.54);
+      }
+
+      .badges {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      .badge {
+        border-radius: 999px;
+        padding: 7px 11px;
+        font-size: 12px;
+        font-weight: 900;
+        background: rgba(255, 255, 255, 0.52);
+        color: #5a5d80;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+      }
+
+      .primary .badge {
+        color: white;
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .badge.medical {
+        color: #2265b9;
+        background: rgba(70, 163, 255, 0.17);
+      }
+
+      .badge.dental {
+        color: #b04c77;
+        background: rgba(243, 106, 182, 0.18);
+      }
+
+      .badge.vision {
+        color: #6a4fd8;
+        background: rgba(118, 100, 255, 0.16);
+      }
+
+      .badge.other {
+        color: #8b6416;
+        background: rgba(255, 194, 87, 0.22);
+      }
+
+      .details {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .detail {
+        padding: 12px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.46);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+      }
+
+      .primary .detail {
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .detail span {
+        display: block;
+        color: inherit;
+        opacity: 0.62;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .detail strong {
+        display: block;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+      }
+
+      .image-strip {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .mini-image {
+        min-height: 78px;
+        border-radius: 20px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background:
+          linear-gradient(120deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.22)),
+          linear-gradient(135deg, rgba(70, 163, 255, 0.18), rgba(243, 106, 182, 0.16));
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        color: inherit;
+        font-size: 12px;
+        font-weight: 900;
+        overflow: hidden;
+      }
+
+      .card-preview-button {
+        width: 100%;
+        min-height: 150px;
+        text-align: left;
+        cursor: zoom-in;
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease,
+          border-color 180ms ease;
+      }
+
+      .card-preview-button:hover,
+      .card-preview-button:focus-visible {
+        transform: translateY(-2px);
+        border-color: rgba(255, 138, 61, 0.42);
+        box-shadow: 0 18px 34px rgba(255, 138, 61, 0.16);
+        outline: none;
+      }
+
+      .mini-image img,
+      .upload-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 16px;
+      }
+
+      .card-actions {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 14px;
+      }
+
+      .remove-card {
+        min-height: 38px;
+        border-radius: 999px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--danger);
+        background: rgba(255, 255, 255, 0.56);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        font-weight: 900;
+        transition:
+          transform 180ms ease,
+          background 180ms ease;
+      }
+
+      .form-panel,
+      .call-panel,
+      .clinic-panel,
+      .login-panel {
+        padding: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.52);
+        background: rgba(255, 255, 255, 0.56);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        box-shadow: var(--shadow);
+      }
+
+      .screen-title {
+        margin-bottom: 18px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .label,
+      .field label {
+        color: #7770a5;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .field input {
+        width: 100%;
+        height: 50px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        background: rgba(255, 255, 255, 0.62);
+        color: var(--ink);
+        outline: none;
+        padding: 0 14px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+
+      .field input:focus {
+        border-color: rgba(118, 100, 255, 0.55);
+        box-shadow:
+          0 0 0 4px rgba(118, 100, 255, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+
+      .segmented {
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+      }
+
+      .segmented.two {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .segmented.three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .segmented.four {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .segmented button {
+        min-height: 42px;
+        border-radius: 16px;
+        color: var(--muted);
+        background: transparent;
+        font-weight: 900;
+      }
+
+      .segmented button.active {
+        color: white;
+        background: linear-gradient(135deg, var(--purple), var(--pink));
+        box-shadow: 0 12px 28px rgba(118, 100, 255, 0.23);
+      }
+
+      .upload-grid {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .upload-box {
+        min-height: 132px;
+        border-radius: 24px;
+        border: 1px dashed rgba(118, 100, 255, 0.38);
+        background: rgba(255, 255, 255, 0.42);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: var(--muted);
+        font-weight: 900;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .upload-box input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+
+      .call-panel {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      .reader-card {
+        padding: 22px;
+        border-radius: 28px;
+        color: white;
+        background:
+          radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.22), transparent 12rem),
+          linear-gradient(135deg, #171631, #4e4fd8 58%, #f36ab6);
+        box-shadow: 0 28px 70px rgba(78, 79, 216, 0.3);
+      }
+
+      .reader-card h3 {
+        margin: 8px 0 16px;
+        font-size: 32px;
+      }
+
+      .call-lines {
+        display: grid;
+        gap: 10px;
+      }
+
+      .call-line {
+        padding: 13px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+      }
+
+      .call-line span {
+        display: block;
+        opacity: 0.68;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .call-line strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 18px;
+      }
+
+      .read-script {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        line-height: 1.6;
+      }
+
+      .clinic-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+        gap: 16px;
+      }
+
+      .portal-flow {
+        display: grid;
+        gap: 16px;
+      }
+
+      .portal-stage {
+        display: none;
+      }
+
+      .portal-stage.active {
+        display: block;
+      }
+
+      .portal-id {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .portal-id .field {
+        padding: 14px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.54);
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      }
+
+      .portal-id input {
+        height: 58px;
+        border-radius: 20px;
+        font-size: 22px;
+        font-weight: 950;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .lookup-hint {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .verify-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .verification-card {
+        padding: 14px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+      }
+
+      .verification-card strong {
+        display: block;
+        margin-top: 5px;
+        color: var(--ink);
+      }
+
+      .workflow-note {
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 22px;
+        color: #5b4f96;
+        background: rgba(118, 100, 255, 0.12);
+        border: 1px solid rgba(118, 100, 255, 0.2);
+        line-height: 1.5;
+      }
+
+      .status-label {
+        width: fit-content;
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: rgba(255, 255, 255, 0.62);
+        color: #785b12;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .status-label.verified {
+        color: #17605a;
+        background: rgba(92, 225, 216, 0.2);
+      }
+
+      .status-label.pending {
+        color: #7a5b16;
+        background: rgba(255, 199, 87, 0.22);
+      }
+
+      .status-label.needs {
+        color: #9c3b42;
+        background: rgba(255, 95, 109, 0.16);
+      }
+
+      .status-label.not {
+        color: #676989;
+        background: rgba(255, 255, 255, 0.48);
+      }
+
+      body.clinic-mode .workflow-note {
+        color: #8a4b12;
+        background: rgba(255, 138, 61, 0.13);
+        border-color: rgba(255, 138, 61, 0.22);
+      }
+
+      .clinic-panel h3,
+      .quick-card h3 {
+        margin: 6px 0 0;
+        color: var(--ink);
+      }
+
+      .receiver-list,
+      .quick-stack,
+      .vision-list {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .receiver-row,
+      .quick-card {
+        padding: 13px;
+        border-radius: 22px;
+        display: grid;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+      }
+
+      button.receiver-row {
+        width: 100%;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition:
+          transform 180ms ease,
+          background 180ms ease,
+          box-shadow 180ms ease;
+      }
+
+      button.receiver-row:hover,
+      button.receiver-row.active {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.7);
+        box-shadow: 0 16px 34px rgba(255, 138, 61, 0.16);
+      }
+
+      .insurance-detail {
+        margin-top: 14px;
+      }
+
+      .insurance-detail h4 {
+        margin: 6px 0 0;
+        font-size: 22px;
+        color: var(--ink);
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .receiver-row {
+        grid-template-columns: 38px 1fr auto;
+        align-items: center;
+      }
+
+      .status-dot {
+        width: 38px;
+        height: 38px;
+        border-radius: 15px;
+        display: grid;
+        place-items: center;
+        color: white;
+        font-weight: 950;
+        background: linear-gradient(135deg, var(--cyan), var(--blue));
+      }
+
+      .receiver-row strong {
+        display: block;
+      }
+
+      .receiver-row span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .empty-state {
+        padding: 18px;
+        border-radius: 24px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.46);
+        border: 1px dashed rgba(118, 100, 255, 0.34);
+        line-height: 1.5;
+      }
+
+      .login-screen {
+        min-height: calc(100vh - 44px);
+        place-items: center;
+      }
+
+      .login-screen.active {
+        display: grid;
+      }
+
+      .login-panel {
+        width: min(100%, 900px);
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 24px;
+        align-items: center;
+      }
+
+      .login-title h1 {
+        font-size: clamp(48px, 7vw, 82px);
+      }
+
+      .login-form {
+        display: grid;
+        gap: 13px;
+        padding: 18px;
+        border-radius: 26px;
+        background: rgba(255, 255, 255, 0.48);
+        border: 1px solid rgba(255, 255, 255, 0.52);
+      }
+
+      .auth-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 6px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.42);
+      }
+
+      #screen-clinic-login .auth-tabs,
+      #screen-clinic-role-login .auth-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .auth-tabs button {
+        min-height: 38px;
+        border-radius: 15px;
+        background: transparent;
+        color: var(--muted);
+        font-weight: 900;
+      }
+
+      .auth-tabs button.active {
+        color: white;
+        background: linear-gradient(135deg, var(--purple), var(--pink));
+      }
+
+      .auth-panel {
+        display: none;
+        gap: 13px;
+      }
+
+      .auth-panel.active {
+        display: grid;
+      }
+
+      .demo-note {
+        padding: 12px;
+        border-radius: 18px;
+        color: #5b4f96;
+        background: rgba(118, 100, 255, 0.12);
+        border: 1px solid rgba(118, 100, 255, 0.2);
+        line-height: 1.45;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .mobile-nav {
+        display: none;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        translate: -50% 18px;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 20;
+        color: white;
+        background: rgba(20, 20, 47, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-radius: 999px;
+        padding: 12px 16px;
+        font-weight: 900;
+        transition:
+          opacity 180ms ease,
+          translate 180ms ease;
+      }
+
+      .toast.show {
+        opacity: 1;
+        translate: -50% 0;
+      }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: none;
+        place-items: center;
+        padding: 22px;
+        background: rgba(35, 23, 20, 0.28);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .modal.active {
+        display: grid;
+      }
+
+      .modal-card {
+        width: min(680px, 100%);
+        border-radius: 30px;
+        padding: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 30px 90px rgba(82, 42, 16, 0.24);
+      }
+
+      .modal-card .mini-image {
+        min-height: 330px;
+        margin-top: 14px;
+        font-size: 18px;
+      }
+
+      .modal-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: center;
+      }
+
+      @media (max-width: 1180px) {
+        .app-shell {
+          grid-template-columns: 220px minmax(0, 1fr);
+        }
+
+        .quick-panel {
+          display: none;
+        }
+      }
+
+      @media (max-width: 880px) {
+        .app-shell {
+          display: block;
+          padding: 12px;
+          padding-bottom: 92px;
+        }
+
+        .sidebar {
+          position: static;
+          height: auto;
+          margin-bottom: 12px;
+        }
+
+        .sidebar .nav,
+        .sidebar-foot {
+          display: none;
+        }
+
+        .main-stage {
+          padding: 16px;
+        }
+
+        .hero,
+        .login-panel,
+        .clinic-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .stats,
+        .form-grid,
+        .segmented.four,
+        .segmented.three,
+        .verify-grid,
+        #screen-clinic-login .auth-tabs,
+        #screen-clinic-role-login .auth-tabs {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .insurance-card,
+        .insurance-card.primary {
+          grid-column: 1 / -1;
+        }
+
+        .mobile-nav {
+          position: fixed;
+          left: 12px;
+          right: 12px;
+          bottom: 12px;
+          z-index: 10;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          padding: 8px;
+          border-radius: 26px;
+          border: 1px solid rgba(255, 255, 255, 0.58);
+          background: rgba(255, 255, 255, 0.64);
+          backdrop-filter: blur(22px);
+          -webkit-backdrop-filter: blur(22px);
+          box-shadow: var(--shadow);
+        }
+
+        .mobile-nav button {
+          min-height: 52px;
+          border-radius: 19px;
+          display: grid;
+          place-items: center;
+          gap: 2px;
+          font-size: 11px;
+          font-weight: 900;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .stats,
+        .details,
+        .upload-grid,
+        .form-grid,
+        .portal-id,
+        .verify-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .field.full,
+        .upload-grid {
+          grid-column: auto;
+        }
+
+        .hero h2,
+        .screen-title h2 {
+          font-size: 36px;
+        }
+
+        .receiver-row {
+          grid-template-columns: 38px 1fr;
+        }
+
+        .receiver-row .badge {
+          grid-column: 2;
+          width: fit-content;
+        }
+      }
+    </style>
+  </head>
+  <body class="logged-out">
+    <div class="demo-banner">Prototype only — fake demo data, not for real medical use.</div>
+    <div class="app-shell">
+      <aside class="sidebar glass">
+        <div class="brand">
+          <div class="logo" aria-label="ClearCard logo">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M7.5 11.4 17 7.2l7.5 4v8.6c0 4.9-3.1 7.9-8.5 9.6-5.4-1.7-8.5-4.7-8.5-9.6v-8.4Z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.82)" stroke-width="1.6" stroke-linejoin="round"></path>
+              <path d="M9.8 10.6h11.4c1.7 0 3 1.3 3 3v7.8c0 1.7-1.3 3-3 3H9.8c-1.7 0-3-1.3-3-3v-7.8c0-1.7 1.3-3 3-3Z" fill="rgba(255,255,255,.24)" stroke="rgba(255,255,255,.66)" stroke-width="1.3"></path>
+              <path d="M12 16h8M16 12v8" stroke="white" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M10.5 23.4c3.8-1.5 7.5-1.5 11.1 0M8.6 14.1c2.6 1.2 4.8 1.2 7.2 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>ClearCard</h1>
+            <p>Healthcare coverage OS</p>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <button data-screen="wallet" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg>
+            Dashboard
+          </button>
+          <button data-screen="add" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            Add card
+          </button>
+          <button data-screen="call" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 10h8M8 14h5"></path></svg>
+            ClearCard ID
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="eyebrow">Profile</div>
+          <h3>Taylor Reed</h3>
+          <p class="muted">ClearCard ID CC-48291</p>
+          <button class="action secondary" data-sign-out type="button" style="margin-top: 12px">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <section class="screen active login-screen" id="screen-login" aria-label="ClearCard login mockup">
+          <div class="login-panel glass">
+            <div class="login-title">
+              <div class="logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path d="M7.5 11.4 17 7.2l7.5 4v8.6c0 4.9-3.1 7.9-8.5 9.6-5.4-1.7-8.5-4.7-8.5-9.6v-8.4Z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.82)" stroke-width="1.6" stroke-linejoin="round"></path>
+                  <path d="M9.8 10.6h11.4c1.7 0 3 1.3 3 3v7.8c0 1.7-1.3 3-3 3H9.8c-1.7 0-3-1.3-3-3v-7.8c0-1.7 1.3-3 3-3Z" fill="rgba(255,255,255,.24)" stroke="rgba(255,255,255,.66)" stroke-width="1.3"></path>
+                  <path d="M12 16h8M16 12v8" stroke="white" stroke-width="2" stroke-linecap="round"></path>
+                  <path d="M10.5 23.4c3.8-1.5 7.5-1.5 11.1 0M8.6 14.1c2.6 1.2 4.8 1.2 7.2 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <h1>ClearCard</h1>
+              <p>Your insurance cards, organized for every appointment.</p>
+            </div>
+            <div class="login-form">
+              <div class="demo-note">Prototype only. Uses Firebase Auth and Firestore for fake profile data. Do not enter real medical, insurance, or sensitive information. Not HIPAA-compliant.</div>
+              <div class="demo-note" id="firebase-status">Connecting to Firebase...</div>
+              <div class="auth-tabs" aria-label="Patient account options">
+                <button class="active" data-auth-tab="login" type="button">Login</button>
+                <button data-auth-tab="create" type="button">Create Profile</button>
+              </div>
+              <div class="auth-panel" id="auth-create">
+                <div class="field">
+                  <label for="create-name">Name</label>
+                  <input id="create-name" placeholder="Full name" />
+                </div>
+                <div class="field">
+                  <label for="create-email">Email</label>
+                  <input id="create-email" placeholder="name@example.com" />
+                </div>
+                <div class="field">
+                  <label for="create-password">Password</label>
+                  <input id="create-password" type="password" placeholder="Create a password" />
+                </div>
+                <div class="field">
+                  <label for="create-dob">Date of birth</label>
+                  <input id="create-dob" placeholder="MM/DD/YYYY" />
+                </div>
+                <div class="field">
+                  <label for="create-phone">Phone number</label>
+                  <input id="create-phone" placeholder="Phone number" />
+                </div>
+                <div class="field">
+                  <label for="create-address">Address</label>
+                  <input id="create-address" placeholder="Home address" />
+                </div>
+                <div class="field">
+                  <label for="create-emergency">Emergency contact</label>
+                  <input id="create-emergency" placeholder="Name and phone number" />
+                </div>
+                <div class="field">
+                  <label for="create-pharmacy">Preferred pharmacy</label>
+                  <input id="create-pharmacy" placeholder="Optional for later" />
+                </div>
+                <div class="field">
+                  <label for="create-notes">Profile notes</label>
+                  <input id="create-notes" placeholder="Optional appointment note" />
+                </div>
+                <button class="action" data-create-profile type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                  Create profile
+                </button>
+              </div>
+              <div class="auth-panel active" id="auth-login">
+                <div class="field">
+                  <label for="login-email">Email</label>
+                  <input id="login-email" value="taylor@example.com" />
+                </div>
+                <div class="field">
+                  <label for="login-password">Password</label>
+                  <input id="login-password" type="password" value="clearcard" />
+                </div>
+                <button class="action" data-login-action type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                  Login
+                </button>
+              </div>
+              <button class="action secondary" data-clinic-demo type="button">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l8-4 6 4v14"></path><path d="M9 21v-6h6v6M10 10h4M12 8v4"></path></svg>
+                Receptionist sign in
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen login-screen" id="screen-clinic-login" aria-label="Receptionist login mockup">
+          <div class="login-panel glass">
+            <div class="login-title">
+              <div class="logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path d="M7.5 11.4 17 7.2l7.5 4v8.6c0 4.9-3.1 7.9-8.5 9.6-5.4-1.7-8.5-4.7-8.5-9.6v-8.4Z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.82)" stroke-width="1.6" stroke-linejoin="round"></path>
+                  <path d="M9.8 10.6h11.4c1.7 0 3 1.3 3 3v7.8c0 1.7-1.3 3-3 3H9.8c-1.7 0-3-1.3-3-3v-7.8c0-1.7 1.3-3 3-3Z" fill="rgba(255,255,255,.24)" stroke="rgba(255,255,255,.66)" stroke-width="1.3"></path>
+                  <path d="M12 16h8M16 12v8" stroke="white" stroke-width="2" stroke-linecap="round"></path>
+                  <path d="M10.5 23.4c3.8-1.5 7.5-1.5 11.1 0M8.6 14.1c2.6 1.2 4.8 1.2 7.2 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <h1>Clinic Portal</h1>
+              <p>Secure receptionist access for insurance intake.</p>
+            </div>
+            <div class="login-form">
+              <div class="auth-tabs" aria-label="Clinic access options">
+                <button class="active" data-clinic-auth-tab="clinic" type="button">Clinic Login</button>
+                <button data-clinic-auth-tab="signup" type="button">Create Clinic</button>
+              </div>
+              <div class="auth-panel active" id="clinic-auth-clinic">
+                <div class="field">
+                  <label for="clinic-entry-id">Clinic ID</label>
+                  <input id="clinic-entry-id" value="CLINIC-778" />
+                </div>
+                <div class="demo-note">Enter the clinic ID first. Next, choose admin or employee access.</div>
+                <button class="action" data-clinic-entry-action type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                  Continue
+                </button>
+              </div>
+              <div class="auth-panel" id="clinic-auth-signup">
+                <div class="field">
+                  <label for="new-clinic-name">Clinic name</label>
+                  <input id="new-clinic-name" placeholder="Northstar Family Clinic" />
+                </div>
+                <div class="field">
+                  <label for="new-clinic-address">Clinic address</label>
+                  <input id="new-clinic-address" placeholder="Clinic address" />
+                </div>
+                <div class="field">
+                  <label for="new-clinic-phone">Clinic phone</label>
+                  <input id="new-clinic-phone" placeholder="Clinic phone" />
+                </div>
+                <div class="field">
+                  <label for="new-clinic-admin">Admin full name</label>
+                  <input id="new-clinic-admin" placeholder="Admin name" />
+                </div>
+                <div class="field">
+                  <label for="new-clinic-email">Admin email</label>
+                  <input id="new-clinic-email" placeholder="admin@clinic.com" />
+                </div>
+                <div class="field">
+                  <label for="new-clinic-password">Password</label>
+                  <input id="new-clinic-password" type="password" placeholder="Create a password" />
+                </div>
+                <button class="action" data-clinic-signup-action type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                  Create clinic
+                </button>
+              </div>
+              <button class="action secondary" data-patient-login type="button">Back to patient login</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen login-screen" id="screen-clinic-role-login" aria-label="Clinic role login">
+          <div class="login-panel glass">
+            <div class="login-title">
+              <div class="logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path d="M7.5 11.4 17 7.2l7.5 4v8.6c0 4.9-3.1 7.9-8.5 9.6-5.4-1.7-8.5-4.7-8.5-9.6v-8.4Z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.82)" stroke-width="1.6" stroke-linejoin="round"></path>
+                  <path d="M9.8 10.6h11.4c1.7 0 3 1.3 3 3v7.8c0 1.7-1.3 3-3 3H9.8c-1.7 0-3-1.3-3-3v-7.8c0-1.7 1.3-3 3-3Z" fill="rgba(255,255,255,.24)" stroke="rgba(255,255,255,.66)" stroke-width="1.3"></path>
+                  <path d="M12 16h8M16 12v8" stroke="white" stroke-width="2" stroke-linecap="round"></path>
+                  <path d="M10.5 23.4c3.8-1.5 7.5-1.5 11.1 0M8.6 14.1c2.6 1.2 4.8 1.2 7.2 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <h1>Clinic Access</h1>
+              <p id="clinic-role-summary">CLINIC-778 selected.</p>
+            </div>
+            <div class="login-form">
+              <div class="auth-tabs" aria-label="Clinic role options">
+                <button class="active" data-clinic-role-tab="admin" type="button">Admin</button>
+                <button data-clinic-role-tab="staff" type="button">Employee</button>
+              </div>
+              <div class="auth-panel active" id="clinic-role-admin">
+                <div class="field">
+                  <label for="admin-clinic-login-id">Clinic ID</label>
+                  <input id="admin-clinic-login-id" value="CLINIC-778" />
+                </div>
+                <div class="field">
+                  <label for="admin-login-email">Admin email</label>
+                  <input id="admin-login-email" value="admin@northstar.example" />
+                </div>
+                <div class="field">
+                  <label for="admin-login-password">Password</label>
+                  <input id="admin-login-password" type="password" value="admin-demo" />
+                </div>
+                <button class="action" data-clinic-admin-login-action type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                  Open admin dashboard
+                </button>
+              </div>
+              <div class="auth-panel" id="clinic-role-staff">
+                <div class="field">
+                  <label for="employee-clinic-login-id">Clinic ID</label>
+                  <input id="employee-clinic-login-id" value="CLINIC-778" />
+                </div>
+                <div class="field">
+                  <label for="staff-id">Personal staff ID</label>
+                  <input id="staff-id" value="REC-1042" />
+                </div>
+                <div class="field">
+                  <label for="clinic-password">Password</label>
+                  <input id="clinic-password" type="password" value="frontdesk" />
+                </div>
+                <button class="action" data-clinic-login-action type="button">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                  Open receptionist portal
+                </button>
+              </div>
+              <button class="action secondary" data-back-clinic-entry type="button">Back to clinic login</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-wallet" aria-label="Insurance dashboard">
+          <div class="hero">
+            <div>
+              <div class="eyebrow">Insurance dashboard</div>
+              <h2>Coverage, ready when the clinic calls.</h2>
+              <p>Manage coverage details and share your ClearCard ID at scheduling.</p>
+            </div>
+            <div class="stats">
+              <div class="stat">
+                <div class="eyebrow">Cards</div>
+                <strong id="card-count">3</strong>
+              </div>
+              <div class="stat">
+                <div class="eyebrow">Primary</div>
+                <strong id="primary-count">1</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button class="action" data-screen="add" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              Add card
+            </button>
+            <button class="action secondary" data-screen="call" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 10h8M8 14h5"></path></svg>
+              Show ClearCard ID
+            </button>
+            <button class="action secondary" type="button" id="sort-primary">Primary first</button>
+          </div>
+
+          <div class="form-panel">
+            <div class="eyebrow">Patient profile</div>
+            <h3 id="patient-profile-name">Taylor Reed</h3>
+            <div class="detail-grid">
+              <div class="detail"><span>DOB</span><strong id="patient-profile-dob">04/18/1992</strong></div>
+              <div class="detail"><span>Phone</span><strong id="patient-profile-phone">(512) 555-0194</strong></div>
+              <div class="detail"><span>Address</span><strong id="patient-profile-address">1184 Willow Lane, Austin, TX</strong></div>
+              <div class="detail"><span>Emergency contact</span><strong id="patient-profile-emergency">Not added</strong></div>
+              <div class="detail"><span>Preferred pharmacy</span><strong id="patient-profile-pharmacy">Not added</strong></div>
+              <div class="detail"><span>Notes</span><strong id="patient-profile-notes">Not added</strong></div>
+            </div>
+            <div class="form-grid" style="margin-top: 14px">
+              <div class="field">
+                <label for="profile-phone">Phone number</label>
+                <input id="profile-phone" placeholder="Phone number" />
+              </div>
+              <div class="field">
+                <label for="profile-address">Address</label>
+                <input id="profile-address" placeholder="Home address" />
+              </div>
+              <div class="field">
+                <label for="profile-emergency">Emergency contact</label>
+                <input id="profile-emergency" placeholder="Name and phone number" />
+              </div>
+              <div class="field">
+                <label for="profile-pharmacy">Preferred pharmacy</label>
+                <input id="profile-pharmacy" placeholder="Optional for later" />
+              </div>
+              <div class="field">
+                <label for="profile-notes">Profile notes</label>
+                <input id="profile-notes" placeholder="Optional appointment note" />
+              </div>
+              <button class="action" type="button" id="save-profile-info">Save profile info</button>
+            </div>
+          </div>
+
+          <div class="cards-grid" id="card-list"></div>
+        </section>
+
+        <section class="screen" id="screen-add" aria-label="Add insurance card">
+          <div class="screen-title">
+            <div class="eyebrow">Card composer</div>
+            <h2>Add insurance card</h2>
+            <p>Save coverage details, IDs, and card images.</p>
+          </div>
+          <form class="form-panel" id="card-form">
+            <div class="form-grid">
+              <div class="field full">
+                <div class="label">Coverage order</div>
+                <div class="segmented three" aria-label="Coverage order">
+                  <button class="active" type="button" data-coverage="Primary">Primary</button>
+                  <button type="button" data-coverage="Secondary">Secondary</button>
+                  <button type="button" data-coverage="Tertiary">Tertiary</button>
+                </div>
+              </div>
+              <div class="field full">
+                <div class="label">Insurance type</div>
+                <div class="segmented four" aria-label="Insurance type">
+                  <button class="active" type="button" data-category="Medical">Medical</button>
+                  <button type="button" data-category="Dental">Dental</button>
+                  <button type="button" data-category="Vision">Vision</button>
+                  <button type="button" data-category="Other">Other</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="carrier">Insurance carrier</label>
+                <input id="carrier" name="carrier" value="Northstar Health" />
+              </div>
+              <div class="field">
+                <label for="plan">Plan name</label>
+                <input id="plan" name="plan" value="Preferred Care Plus" />
+              </div>
+              <div class="field">
+                <label for="member">Member ID</label>
+                <input id="member" name="member" value="NSH-4829-1173" />
+              </div>
+              <div class="field">
+                <label for="group">Group number</label>
+                <input id="group" name="group" value="GRP-20441" />
+              </div>
+              <div class="upload-grid">
+                <label class="upload-box" for="front-upload">
+                  <span id="front-label">Upload front image</span>
+                  <input id="front-upload" accept="image/*" type="file" />
+                </label>
+                <label class="upload-box" for="back-upload">
+                  <span id="back-label">Upload back image</span>
+                  <input id="back-upload" accept="image/*" type="file" />
+                </label>
+              </div>
+              <button class="action" type="submit">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg>
+                Save card
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="screen" id="screen-call" aria-label="ClearCard ID share view">
+          <div class="screen-title">
+            <div class="eyebrow">Patient share view</div>
+            <h2>Your ClearCard ID.</h2>
+          </div>
+          <div class="call-panel">
+            <div class="reader-card">
+              <div class="eyebrow">Give this to the clinic</div>
+              <h3 id="clearcard-id-display">CC-48291</h3>
+              <div class="call-lines" id="call-details"></div>
+            </div>
+          <div class="read-script">
+              <div class="eyebrow">What to say</div>
+              <p id="call-script">Hi, I’d like to schedule an appointment. My ClearCard ID is CC-48291.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-clinic-admin" aria-label="Clinic admin dashboard">
+          <div class="screen-title">
+            <div class="eyebrow">Clinic Admin</div>
+            <h2 id="clinic-admin-title">Northstar Family Clinic</h2>
+            <p id="clinic-admin-summary">Manage clinic staff and receptionist access.</p>
+            <div class="toolbar" style="margin-top: 14px">
+              <button class="action" data-open-reception type="button">Open receptionist portal</button>
+              <button class="action secondary" data-patient-login type="button">Sign out</button>
+            </div>
+          </div>
+
+          <div class="clinic-grid">
+            <div class="clinic-panel">
+              <div class="eyebrow">Clinic profile</div>
+              <h3 id="admin-clinic-name">Northstar Family Clinic</h3>
+              <div class="detail-grid">
+                <div class="detail"><span>Clinic ID</span><strong id="admin-clinic-id">CLINIC-778</strong></div>
+                <div class="detail"><span>Phone</span><strong id="admin-clinic-phone">(512) 555-0138</strong></div>
+                <div class="detail"><span>Address</span><strong id="admin-clinic-address">2200 Health Park Dr, Austin, TX</strong></div>
+                <div class="detail"><span>Admin</span><strong id="admin-clinic-owner">Avery Morgan</strong></div>
+              </div>
+            </div>
+
+            <div class="clinic-panel">
+              <div class="eyebrow">Add employee</div>
+              <h3>Create staff access</h3>
+              <div class="form-grid" style="margin-top: 14px">
+                <div class="field">
+                  <label for="employee-name">Employee name</label>
+                  <input id="employee-name" placeholder="Full name" />
+                </div>
+                <div class="field">
+                  <label for="employee-email">Employee email</label>
+                  <input id="employee-email" placeholder="employee@clinic.com" />
+                </div>
+                <div class="field">
+                  <label for="employee-role">Role</label>
+                  <input id="employee-role" placeholder="Receptionist, Billing, Viewer" />
+                </div>
+                <div class="field">
+                  <label for="employee-phone">Phone</label>
+                  <input id="employee-phone" placeholder="Optional" />
+                </div>
+                <button class="action" id="add-employee" type="button">Add employee</button>
+              </div>
+            </div>
+
+            <div class="clinic-panel">
+              <div class="eyebrow">Employee directory</div>
+              <h3>Assigned staff IDs</h3>
+              <div class="receiver-list" id="employee-list"></div>
+            </div>
+
+            <div class="clinic-panel">
+              <div class="eyebrow">Access model</div>
+              <h3>Prototype rules</h3>
+              <div class="vision-list">
+                <div class="receiver-row"><div class="status-dot">ID</div><div><strong>Clinic ID</strong><span>Shared clinic account identifier</span></div><span class="status-label verified">Generated</span></div>
+                <div class="receiver-row"><div class="status-dot">REC</div><div><strong>Staff IDs</strong><span>Used for receptionist audit trails</span></div><span class="status-label pending">Demo</span></div>
+                <div class="receiver-row"><div class="status-dot">LOG</div><div><strong>Lookup logs</strong><span>Future audit trail for packet access</span></div><span class="status-label not">Future</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-clinic" aria-label="Clinic Portal">
+          <div class="screen-title">
+            <div class="eyebrow">Clinic Portal</div>
+            <h2>Insurance intake.</h2>
+            <p id="receiver-summary">Enter a ClearCard ID to begin.</p>
+            <button class="action secondary" data-patient-login type="button" style="margin-top: 14px">Back to patient login</button>
+          </div>
+          <div class="portal-flow">
+            <div class="clinic-panel portal-stage active" id="portal-lookup">
+              <div class="eyebrow">ClearCard ID lookup</div>
+              <h3>Find patient packet</h3>
+              <p class="lookup-hint">Enter the ClearCard ID the patient gives over the phone. Demo patient: CC-48291.</p>
+              <div class="portal-id">
+                <div class="field">
+                  <label for="clearcard-id">ClearCard ID</label>
+                  <input id="clearcard-id" placeholder="CC-48291" />
+                </div>
+                <button class="action" type="button" id="lookup-id">Find patient</button>
+              </div>
+            </div>
+
+            <div class="clinic-panel portal-stage" id="portal-verify">
+              <div class="eyebrow">Verification</div>
+              <h3>Verify Taylor Reed</h3>
+              <div class="verify-grid">
+                <div class="verification-card"><div class="eyebrow">Full name</div><strong id="verify-name">Taylor Reed</strong></div>
+                <div class="verification-card"><div class="eyebrow">Date of birth</div><strong id="verify-dob">04/18/1992</strong></div>
+                <div class="verification-card"><div class="eyebrow">Address</div><strong id="verify-address">1184 Willow Lane, Austin, TX</strong></div>
+                <div class="verification-card"><div class="eyebrow">Phone</div><strong id="verify-phone">(512) 555-0194</strong></div>
+              </div>
+              <div class="toolbar" style="margin-top: 16px">
+                <button class="action" type="button" id="verify-patient">Mark verified</button>
+                <button class="action secondary" type="button" id="reset-portal">Start over</button>
+              </div>
+            </div>
+
+            <div class="portal-stage" id="portal-dashboard">
+              <div class="toolbar">
+                <button class="action secondary" type="button" id="back-to-verify">Review verification</button>
+                <button class="action secondary" type="button" id="back-to-lookup">New ClearCard ID search</button>
+              </div>
+              <div class="clinic-grid">
+                <div class="clinic-panel">
+                  <div class="eyebrow">Verified patient insurance packet</div>
+                  <h3>Taylor Reed · CC-48291</h3>
+                  <div class="receiver-list" id="receiver-list"></div>
+                </div>
+                <div class="clinic-panel">
+                  <div class="eyebrow">Selected insurance</div>
+                  <div class="insurance-detail" id="insurance-detail"></div>
+                </div>
+                <div class="clinic-panel">
+                  <div class="eyebrow">Patient profile</div>
+                  <h3 id="clinic-profile-name">Taylor Reed</h3>
+                  <div class="detail-grid">
+                    <div class="detail"><span>DOB</span><strong id="clinic-profile-dob">04/18/1992</strong></div>
+                    <div class="detail"><span>Phone</span><strong id="clinic-profile-phone">(512) 555-0194</strong></div>
+                    <div class="detail"><span>Address</span><strong id="clinic-profile-address">1184 Willow Lane, Austin, TX</strong></div>
+                    <div class="detail"><span>Emergency contact</span><strong id="clinic-profile-emergency">Not added</strong></div>
+                  </div>
+                </div>
+                <div class="clinic-panel">
+                  <div class="eyebrow">Appointment prep</div>
+                  <h3>Checklist</h3>
+                  <div class="vision-list" id="appointment-checklist"></div>
+                </div>
+                <div class="clinic-panel">
+                  <div class="eyebrow">EHR handoff</div>
+                  <h3>Intergy / EHR export</h3>
+                  <p class="muted">Mock action for future integration.</p>
+                  <button class="action" type="button" id="send-ehr">Send insurance packet to Intergy / EHR system</button>
+                  <div class="workflow-note" id="ehr-status">Future integration concept.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="quick-panel glass">
+        <div class="quick-card">
+          <div class="eyebrow">Quick access</div>
+          <h3>Patient actions</h3>
+          <p class="muted">Share your ID or add coverage.</p>
+          <button class="action" data-screen="call" type="button">Show ClearCard ID</button>
+          <button class="action secondary" data-screen="add" type="button">Add coverage</button>
+        </div>
+        <div class="quick-card">
+          <div class="eyebrow">Shared packet</div>
+          <h3 id="packet-status">3 cards ready</h3>
+          <p class="muted">Ready for scheduling.</p>
+        </div>
+      </aside>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button data-screen="wallet" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg>
+        Cards
+      </button>
+      <button data-screen="add" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Add
+      </button>
+      <button data-screen="call" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 10h8M8 14h5"></path></svg>
+        ID
+      </button>
+    </nav>
+
+    <div class="modal" id="card-modal" role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">Card image preview</div>
+            <h3 id="card-modal-title">Insurance card</h3>
+          </div>
+          <button class="action secondary" type="button" id="close-card-modal">Close</button>
+        </div>
+        <div id="card-modal-image"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module">
+      // Firebase setup:
+      // 1. Create a Firebase project.
+      // 2. Enable Authentication > Email/Password.
+      // 3. Create a Firestore database.
+      // 4. Replace every placeholder value below with your Firebase web app config.
+      // This prototype is NOT HIPAA-compliant and must not be used for real healthcare data.
+      const firebaseConfig = {
+        apiKey: "AIzaSyDv53pR80rcFWm9ihh-B3p3h2k1OtDma0g",
+        authDomain: "clear-card-6cd4e.firebaseapp.com",
+        projectId: "clear-card-6cd4e",
+        storageBucket: "clear-card-6cd4e.firebasestorage.app",
+        messagingSenderId: "224411840537",
+        appId: "1:224411840537:web:03b536d5fe7749466cfa88",
+        measurementId: "G-MM5DB5QWPW",
+      };
+
+      const isFirebaseConfigured = !firebaseConfig.apiKey.includes("PASTE_");
+      const firebase = {
+        auth: null,
+        db: null,
+        createUserWithEmailAndPassword: null,
+        signInWithEmailAndPassword: null,
+        collection: null,
+        doc: null,
+        getDoc: null,
+        getDocs: null,
+        query: null,
+        serverTimestamp: null,
+        setDoc: null,
+        where: null,
+      };
+      let firebaseReady = false;
+      const demoClinicCards = [
+        {
+          carrier: "Northstar Health",
+          plan: "Preferred Care Plus",
+          coverage: "Primary",
+          category: "Medical",
+          member: "NSH-4829-1173",
+          group: "GRP-20441",
+          subscriber: "Taylor Reed",
+        },
+        {
+          carrier: "Harbor Dental",
+          plan: "Family Dental Select",
+          coverage: "Secondary",
+          category: "Dental",
+          member: "HD-9012-5530",
+          group: "DEN-7742",
+          subscriber: "Morgan Reed",
+        },
+        {
+          carrier: "BrightSight Vision",
+          plan: "Everyday Vision",
+          coverage: "Tertiary",
+          category: "Vision",
+          member: "BV-2201-7788",
+          group: "VIS-0910",
+          subscriber: "Taylor Reed",
+        },
+      ];
+      let cards = [];
+
+      const seedPatient = {
+        clearCardId: "CC-48291",
+        name: "Taylor Reed",
+        email: "taylor@example.com",
+        password: "clearcard",
+        dob: "04/18/1992",
+        address: "1184 Willow Lane, Austin, TX",
+        phone: "(512) 555-0194",
+        emergency: "Not added",
+        pharmacy: "Not added",
+        notes: "Not added",
+      };
+      const demoPatient = { ...seedPatient };
+      const demoClinic = {
+        id: "CLINIC-778",
+        name: "Northstar Family Clinic",
+        address: "2200 Health Park Dr, Austin, TX",
+        phone: "(512) 555-0138",
+        admin: "Avery Morgan",
+        email: "admin@northstar.example",
+      };
+      let clinicProfile = { ...demoClinic };
+      let clinicEmployees = [
+        {
+          name: "Avery Morgan",
+          email: "admin@northstar.example",
+          role: "Admin",
+          phone: "(512) 555-0138",
+          staffId: "ADM-2201",
+          status: "Active",
+        },
+        {
+          name: "Jordan Lee",
+          email: "frontdesk@northstar.example",
+          role: "Receptionist",
+          phone: "(512) 555-0188",
+          staffId: "REC-1042",
+          status: "Active",
+        },
+      ];
+
+      let selectedCoverage = "Primary";
+      let selectedCategory = "Medical";
+      let isLoggedIn = false;
+      let activeRole = "";
+      let activeFirebaseUser = null;
+      let clinicLookupComplete = false;
+      let uploads = { front: "", back: "" };
+
+      document.body.classList.add("logged-out");
+
+      const cardList = document.querySelector("#card-list");
+      const count = document.querySelector("#card-count");
+      const primaryCount = document.querySelector("#primary-count");
+      const packetStatus = document.querySelector("#packet-status");
+      const callDetails = document.querySelector("#call-details");
+      const callScript = document.querySelector("#call-script");
+      const clearCardIdDisplay = document.querySelector("#clearcard-id-display");
+      const receiverList = document.querySelector("#receiver-list");
+      const receiverSummary = document.querySelector("#receiver-summary");
+      const insuranceDetail = document.querySelector("#insurance-detail");
+      const appointmentChecklist = document.querySelector("#appointment-checklist");
+      const employeeList = document.querySelector("#employee-list");
+      const portalStages = document.querySelectorAll(".portal-stage");
+      const clearCardIdInput = document.querySelector("#clearcard-id");
+      const cardModal = document.querySelector("#card-modal");
+      const cardModalTitle = document.querySelector("#card-modal-title");
+      const cardModalImage = document.querySelector("#card-modal-image");
+      const firebaseStatus = document.querySelector("#firebase-status");
+      const toast = document.querySelector("#toast");
+      let selectedClinicCardIndex = 0;
+
+      function clearClinicPacket() {
+        cards = [];
+        selectedClinicCardIndex = 0;
+        clinicLookupComplete = false;
+        renderReceiver();
+      }
+
+      function cloneCards(source) {
+        return source.map((card) => ({ ...card }));
+      }
+
+      function generateClearCardId() {
+        if (crypto?.getRandomValues) {
+          const values = new Uint32Array(1);
+          crypto.getRandomValues(values);
+          return `CC-${String(values[0] % 100000).padStart(5, "0")}`;
+        }
+        return `CC-${String(Math.floor(Math.random() * 100000)).padStart(5, "0")}`;
+      }
+
+      function generateClinicId() {
+        return `CLINIC-${String(Math.floor(100 + Math.random() * 900)).padStart(3, "0")}`;
+      }
+
+      function rolePrefix(role) {
+        const normalizedRole = role.toLowerCase();
+        if (normalizedRole.includes("admin")) return "ADM";
+        if (normalizedRole.includes("bill")) return "BIL";
+        if (normalizedRole.includes("view")) return "VWR";
+        return "REC";
+      }
+
+      function generateStaffId(role) {
+        return `${rolePrefix(role)}-${Math.floor(1000 + Math.random() * 9000)}`;
+      }
+
+      function showFirebaseStatus(message) {
+        firebaseStatus.textContent = message;
+      }
+
+      async function initializeFirebaseServices() {
+        if (!isFirebaseConfigured) {
+          showFirebaseStatus("Firebase config is missing. Add config before creating or logging into profiles.");
+          return;
+        }
+
+        try {
+          const appModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js");
+          const authModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js");
+          const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");
+
+          const firebaseApp = appModule.initializeApp(firebaseConfig);
+          firebase.auth = authModule.getAuth(firebaseApp);
+          firebase.db = firestoreModule.getFirestore(firebaseApp);
+          firebase.createUserWithEmailAndPassword = authModule.createUserWithEmailAndPassword;
+          firebase.signInWithEmailAndPassword = authModule.signInWithEmailAndPassword;
+          firebase.collection = firestoreModule.collection;
+          firebase.doc = firestoreModule.doc;
+          firebase.getDoc = firestoreModule.getDoc;
+          firebase.getDocs = firestoreModule.getDocs;
+          firebase.query = firestoreModule.query;
+          firebase.serverTimestamp = firestoreModule.serverTimestamp;
+          firebase.setDoc = firestoreModule.setDoc;
+          firebase.where = firestoreModule.where;
+          firebaseReady = true;
+          showFirebaseStatus("Firebase connected. Use fake profile data only.");
+        } catch (error) {
+          console.error("Firebase failed to initialize:", error);
+          firebaseReady = false;
+          showFirebaseStatus("Firebase failed to load. Run from localhost with internet access and check the console.");
+          showToast("Firebase failed to load");
+        }
+      }
+
+      function applyProfile(profile) {
+        if (!profile) return;
+        const previousName = demoPatient.name;
+        const safeProfile = {
+          name: profile.name || "Demo Patient",
+          dob: profile.dob || "Not added",
+          phone: profile.phone || "Not added",
+          address: profile.address || "Not added",
+          emergency: profile.emergency || "Not added",
+          pharmacy: profile.pharmacy || "Not added",
+          notes: profile.notes || "Not added",
+          email: profile.email || "",
+          clearCardId: profile.clearCardId || generateClearCardId(),
+        };
+        Object.assign(demoPatient, {
+          ...profile,
+          ...safeProfile,
+        });
+        document.querySelectorAll(".sidebar-foot h3").forEach((name) => {
+          name.textContent = demoPatient.name;
+        });
+        document.querySelector(".sidebar-foot .muted").textContent = `ClearCard ID ${demoPatient.clearCardId}`;
+        clearCardIdDisplay.textContent = demoPatient.clearCardId;
+        clearCardIdInput.value = demoPatient.clearCardId;
+        document.querySelector("#verify-name").textContent = demoPatient.name;
+        document.querySelector("#verify-dob").textContent = demoPatient.dob;
+        document.querySelector("#verify-address").textContent = demoPatient.address;
+        document.querySelector("#verify-phone").textContent = demoPatient.phone;
+        document.querySelector("#portal-verify h3").textContent = `Verify ${demoPatient.name}`;
+        document.querySelector("#portal-dashboard h3").textContent = `${demoPatient.name} · ${demoPatient.clearCardId}`;
+        document.querySelector("#patient-profile-name").textContent = demoPatient.name;
+        document.querySelector("#patient-profile-dob").textContent = demoPatient.dob;
+        document.querySelector("#patient-profile-phone").textContent = demoPatient.phone;
+        document.querySelector("#patient-profile-address").textContent = demoPatient.address;
+        document.querySelector("#patient-profile-emergency").textContent = demoPatient.emergency;
+        document.querySelector("#patient-profile-pharmacy").textContent = demoPatient.pharmacy;
+        document.querySelector("#patient-profile-notes").textContent = demoPatient.notes;
+        document.querySelector("#profile-phone").value = demoPatient.phone === "Not added" ? "" : demoPatient.phone;
+        document.querySelector("#profile-address").value = demoPatient.address === "Not added" ? "" : demoPatient.address;
+        document.querySelector("#profile-emergency").value = demoPatient.emergency === "Not added" ? "" : demoPatient.emergency;
+        document.querySelector("#profile-pharmacy").value = demoPatient.pharmacy === "Not added" ? "" : demoPatient.pharmacy;
+        document.querySelector("#profile-notes").value = demoPatient.notes === "Not added" ? "" : demoPatient.notes;
+        document.querySelector("#clinic-profile-name").textContent = demoPatient.name;
+        document.querySelector("#clinic-profile-dob").textContent = demoPatient.dob;
+        document.querySelector("#clinic-profile-phone").textContent = demoPatient.phone;
+        document.querySelector("#clinic-profile-address").textContent = demoPatient.address;
+        document.querySelector("#clinic-profile-emergency").textContent = demoPatient.emergency;
+        cards.forEach((card) => {
+          if (card.subscriber === previousName || card.subscriber === "Taylor Reed") {
+            card.subscriber = demoPatient.name;
+          }
+        });
+      }
+
+      function buildProfileFromCreateForm() {
+        return {
+          clearCardId: generateClearCardId(),
+          name: document.querySelector("#create-name").value.trim() || "Demo Patient",
+          email: document.querySelector("#create-email").value.trim() || "demo@example.com",
+          password: document.querySelector("#create-password").value || "clearcard",
+          dob: document.querySelector("#create-dob").value.trim() || "01/01/1990",
+          phone: document.querySelector("#create-phone").value.trim() || "(555) 555-0100",
+          address: document.querySelector("#create-address").value.trim() || "Demo address",
+          emergency: document.querySelector("#create-emergency").value.trim() || "Not added",
+          pharmacy: document.querySelector("#create-pharmacy").value.trim() || "Not added",
+          notes: document.querySelector("#create-notes").value.trim() || "Not added",
+        };
+      }
+
+      function demoInsurancePacket() {
+        return cards.map((card) => ({
+          carrier: card.carrier || "Sample Health",
+          plan: card.plan || "Sample Plan",
+          coverage: card.coverage || "Primary",
+          category: card.category || "Medical",
+          member: card.member || "MEM-0000",
+          group: card.group || "GRP-0000",
+          subscriber: card.subscriber || demoPatient.name,
+          front: "",
+          back: "",
+        }));
+      }
+
+      async function saveProfileForUser(user, profile) {
+        if (!firebaseReady) throw new Error("Firebase is not connected.");
+        const publicProfile = {
+          clearCardId: profile.clearCardId,
+          name: profile.name,
+          email: profile.email,
+          dob: profile.dob,
+          phone: profile.phone,
+          address: profile.address,
+          emergency: profile.emergency,
+          pharmacy: profile.pharmacy,
+          notes: profile.notes,
+          insuranceCards: demoInsurancePacket(),
+          updatedAt: firebase.serverTimestamp(),
+        };
+        await firebase.setDoc(firebase.doc(firebase.db, "users", user.uid), publicProfile);
+        await firebase.setDoc(firebase.doc(firebase.db, "clearCardIds", profile.clearCardId), {
+          ...publicProfile,
+          uid: user.uid,
+        });
+      }
+
+      async function loadProfileForUser(user) {
+        if (!firebaseReady) throw new Error("Firebase is not connected.");
+        const snapshot = await firebase.getDoc(firebase.doc(firebase.db, "users", user.uid));
+        if (!snapshot.exists()) {
+          return {
+            ...demoPatient,
+            clearCardId: generateClearCardId(),
+            insuranceCards: [],
+            email: user.email || demoPatient.email,
+          };
+        }
+        return {
+          ...demoPatient,
+          ...snapshot.data(),
+          clearCardId: snapshot.data().clearCardId || generateClearCardId(),
+          email: user.email || snapshot.data().email || demoPatient.email,
+        };
+      }
+
+      async function loadProfileByClearCardId(clearCardId) {
+        if (!firebaseReady) {
+          if (clearCardId === seedPatient.clearCardId) {
+            return {
+              profile: { ...seedPatient },
+              cards: [],
+            };
+          }
+          throw new Error("Firebase is not connected.");
+        }
+
+        const indexedProfile = await firebase.getDoc(firebase.doc(firebase.db, "clearCardIds", clearCardId));
+        if (indexedProfile.exists()) {
+          const profile = indexedProfile.data();
+          return {
+            profile: { ...seedPatient, ...profile, clearCardId },
+            cards: cloneCards(profile.insuranceCards || []),
+          };
+        }
+
+        const userQuery = firebase.query(
+          firebase.collection(firebase.db, "users"),
+          firebase.where("clearCardId", "==", clearCardId),
+        );
+        const matches = await firebase.getDocs(userQuery);
+        if (!matches.empty) {
+          const profile = matches.docs[0].data();
+          return {
+            profile: { ...seedPatient, ...profile, clearCardId },
+            cards: cloneCards(profile.insuranceCards || []),
+          };
+        }
+
+        if (clearCardId === seedPatient.clearCardId) {
+          return {
+            profile: { ...seedPatient },
+            cards: [],
+          };
+        }
+
+        return null;
+      }
+
+      function finishPatientLogin(profile, user = null) {
+        activeFirebaseUser = user;
+        applyProfile(profile);
+        cards = cloneCards(profile.insuranceCards || []);
+        isLoggedIn = true;
+        activeRole = "patient";
+        document.body.classList.remove("logged-out", "clinic-mode");
+        document.body.classList.add("logged-in");
+        renderCards();
+        renderCallView();
+        showPortalStage("lookup");
+        showScreen("wallet");
+      }
+
+      async function saveCurrentPatientPacket(successMessage) {
+        if (!firebaseReady || !activeFirebaseUser) {
+          showToast(successMessage);
+          return;
+        }
+        try {
+          await saveProfileForUser(activeFirebaseUser, demoPatient);
+          showToast(successMessage);
+        } catch (error) {
+          showToast(error.message.replace("Firebase: ", ""));
+        }
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function roleClass(role) {
+        const normalizedRole = role.toLowerCase();
+        if (normalizedRole.includes("admin")) return "verified";
+        if (normalizedRole.includes("bill")) return "pending";
+        if (normalizedRole.includes("view")) return "not";
+        return "needs";
+      }
+
+      function applyClinicProfile() {
+        document.querySelector("#clinic-admin-title").textContent = clinicProfile.name;
+        document.querySelector("#clinic-admin-summary").textContent =
+          `${clinicProfile.id} · ${clinicEmployees.length} staff ${clinicEmployees.length === 1 ? "member" : "members"}`;
+        document.querySelector("#admin-clinic-name").textContent = clinicProfile.name;
+        document.querySelector("#admin-clinic-id").textContent = clinicProfile.id;
+        document.querySelector("#admin-clinic-phone").textContent = clinicProfile.phone;
+        document.querySelector("#admin-clinic-address").textContent = clinicProfile.address;
+        document.querySelector("#admin-clinic-owner").textContent = clinicProfile.admin;
+        document.querySelector("#clinic-entry-id").value = clinicProfile.id;
+        document.querySelector("#admin-clinic-login-id").value = clinicProfile.id;
+        document.querySelector("#employee-clinic-login-id").value = clinicProfile.id;
+        document.querySelector("#admin-login-email").value = clinicProfile.email;
+        document.querySelector("#clinic-role-summary").textContent = `${clinicProfile.id} selected.`;
+      }
+
+      function renderEmployees() {
+        applyClinicProfile();
+        employeeList.innerHTML = clinicEmployees
+          .map(
+            (employee) => `
+              <div class="receiver-row">
+                <div class="status-dot">${rolePrefix(employee.role)}</div>
+                <div>
+                  <strong>${employee.name}</strong>
+                  <span>${employee.staffId} / ${employee.email} / ${employee.phone || "No phone added"}</span>
+                </div>
+                <span class="status-label ${roleClass(employee.role)}">${employee.role}</span>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      function showClinicAuthTab(name) {
+        document.querySelectorAll("[data-clinic-auth-tab]").forEach((tab) => {
+          tab.classList.toggle("active", tab.dataset.clinicAuthTab === name);
+        });
+        document.querySelectorAll("#screen-clinic-login .auth-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `clinic-auth-${name}`);
+        });
+      }
+
+      function showClinicRoleTab(name) {
+        document.querySelectorAll("[data-clinic-role-tab]").forEach((tab) => {
+          tab.classList.toggle("active", tab.dataset.clinicRoleTab === name);
+        });
+        document.querySelectorAll("#screen-clinic-role-login .auth-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `clinic-role-${name}`);
+        });
+      }
+
+      function syncClinicLoginId() {
+        const clinicId = document.querySelector("#clinic-entry-id").value.trim().toUpperCase() || clinicProfile.id;
+        clinicProfile.id = clinicId;
+        document.querySelector("#clinic-entry-id").value = clinicId;
+        document.querySelector("#admin-clinic-login-id").value = clinicId;
+        document.querySelector("#employee-clinic-login-id").value = clinicId;
+        document.querySelector("#admin-clinic-id").textContent = clinicId;
+        document.querySelector("#clinic-role-summary").textContent = `${clinicId} selected.`;
+      }
+
+      function showScreen(name) {
+        if (!isLoggedIn && !["login", "clinic-login", "clinic-role-login"].includes(name)) {
+          showToast("Log in to continue");
+          name = "login";
+        }
+        if (activeRole === "patient" && name === "clinic") {
+          showToast("Receptionist sign-in required");
+          name = "clinic-login";
+        }
+        if (activeRole === "clinic" && !["clinic", "clinic-admin", "clinic-login", "clinic-role-login"].includes(name)) {
+          name = "clinic-admin";
+        }
+        document.querySelectorAll(".screen").forEach((screen) => {
+          screen.classList.toggle("active", screen.id === `screen-${name}`);
+        });
+        document.querySelectorAll("[data-screen]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.screen === name);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (name === "call") renderCallView();
+        if (name === "clinic") {
+          const activePortal = document.querySelector(".portal-stage.active");
+          if (activePortal?.id === "portal-dashboard") renderReceiver();
+        }
+        if (name === "clinic-admin") renderEmployees();
+      }
+
+      function initials(carrier) {
+        return carrier
+          .split(" ")
+          .map((word) => word[0])
+          .join("")
+          .slice(0, 2);
+      }
+
+      function categoryClass(category) {
+        return category.toLowerCase();
+      }
+
+      function coverageRank(coverage) {
+        return { Primary: 0, Secondary: 1, Tertiary: 2 }[coverage] ?? 3;
+      }
+
+      function verificationStatus(card, index) {
+        if (!card.front || !card.back) return { label: "Needs update", className: "needs" };
+        if (card.coverage === "Primary") return { label: "Verified", className: "verified" };
+        if (index === 1) return { label: "Pending review", className: "pending" };
+        return { label: "Not verified", className: "not" };
+      }
+
+      function showPortalStage(stage) {
+        portalStages.forEach((portalStage) => {
+          portalStage.classList.toggle("active", portalStage.id === `portal-${stage}`);
+        });
+        if (stage === "lookup") {
+          receiverSummary.textContent = "Enter a ClearCard ID to begin.";
+        }
+        if (stage === "verify") {
+          receiverSummary.textContent = `${demoPatient.clearCardId} found. Verify patient details.`;
+        }
+        if (stage === "dashboard") {
+          if (!clinicLookupComplete) {
+            cards = [];
+            receiverSummary.textContent = "Enter a ClearCard ID before opening a patient packet.";
+            renderReceiver();
+            renderInsuranceDetail(selectedClinicCardIndex);
+            return;
+          }
+          receiverSummary.textContent = `${cards.length} insurance ${cards.length === 1 ? "card" : "cards"} for ${demoPatient.name}.`;
+          renderReceiver();
+          renderInsuranceDetail(selectedClinicCardIndex);
+        }
+      }
+
+      function refreshStats() {
+        count.textContent = cards.length;
+        primaryCount.textContent = cards.filter((card) => card.coverage === "Primary").length;
+        packetStatus.textContent = `${cards.length} ${cards.length === 1 ? "card" : "cards"} ready`;
+      }
+
+      function renderCards() {
+        refreshStats();
+        if (!cards.length) {
+          cardList.innerHTML = `
+            <div class="empty-state">
+              No insurance cards saved yet. Add a card to keep appointment details ready.
+            </div>
+          `;
+          return;
+        }
+        cardList.innerHTML = cards
+          .map(
+            (card, index) => `
+              <article class="insurance-card ${card.coverage === "Primary" ? "primary" : ""}">
+                <div class="card-top">
+                  <div>
+                    <h3>${card.carrier}</h3>
+                    <p>${card.plan}</p>
+                  </div>
+                  <div class="card-mark">${initials(card.carrier)}</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">${card.coverage}</span>
+                  <span class="badge ${categoryClass(card.category)}">${card.category}</span>
+                </div>
+                <div class="details">
+                  <div class="detail">
+                    <span>Member ID</span>
+                    <strong>${card.member}</strong>
+                  </div>
+                  <div class="detail">
+                    <span>Group number</span>
+                    <strong>${card.group}</strong>
+                  </div>
+                  <div class="detail">
+                    <span>Subscriber</span>
+                    <strong>${card.subscriber}</strong>
+                  </div>
+                </div>
+                <div class="image-strip">
+                  <div class="mini-image">${card.front ? `<img src="${card.front}" alt="Uploaded front of ${card.carrier} card" />` : "<span>Front image</span><span>Not uploaded</span>"}</div>
+                  <div class="mini-image">${card.back ? `<img src="${card.back}" alt="Uploaded back of ${card.carrier} card" />` : "<span>Back image</span><span>Not uploaded</span>"}</div>
+                </div>
+                <div class="card-actions">
+                  <button class="remove-card" type="button" data-remove-index="${index}" aria-label="Remove ${card.carrier}">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path></svg>
+                    Remove
+                  </button>
+                </div>
+              </article>
+            `,
+          )
+          .join("");
+      }
+
+      function renderCallView() {
+        const primary = cards.find((card) => card.coverage === "Primary") || cards[0];
+        if (!primary) {
+          callDetails.innerHTML = `
+            <div class="call-line">
+              <span>Status</span>
+              <strong>No cards saved</strong>
+            </div>
+          `;
+          callScript.textContent = `Hi, I’d like to schedule an appointment. My ClearCard ID is ${demoPatient.clearCardId}.`;
+          return;
+        }
+        callScript.textContent = `Hi, I’d like to schedule an appointment. My ClearCard ID is ${demoPatient.clearCardId}.`;
+        callDetails.innerHTML = `
+          <div class="call-line">
+            <span>Patient</span>
+            <strong>${demoPatient.name}</strong>
+          </div>
+          <div class="call-line">
+            <span>ClearCard ID</span>
+            <strong>${demoPatient.clearCardId}</strong>
+          </div>
+          <div class="call-line">
+            <span>Clinic action</span>
+            <strong>Enter ID in Clinic Portal</strong>
+          </div>
+          <div class="call-line">
+            <span>Included packet</span>
+            <strong>IDs, group numbers, and card images</strong>
+          </div>
+          <div class="call-line">
+            <span>Primary card on file</span>
+            <strong>${primary.carrier} / ${primary.category}</strong>
+          </div>
+        `;
+      }
+
+      function renderReceiver() {
+        receiverSummary.textContent = `${cards.length} insurance ${cards.length === 1 ? "card" : "cards"} for ${demoPatient.name}.`;
+        renderAppointmentChecklist();
+        if (!cards.length) {
+          receiverList.innerHTML = `
+            <div class="empty-state">No card packet has been shared with the clinic yet.</div>
+          `;
+          insuranceDetail.innerHTML = `<div class="empty-state">Select an insurance row to view card details.</div>`;
+          return;
+        }
+        receiverList.innerHTML = cards
+          .map(
+            (card, index) => {
+              const status = verificationStatus(card, index);
+              return `
+              <button class="receiver-row ${index === selectedClinicCardIndex ? "active" : ""}" type="button" data-clinic-card="${index}">
+                <div class="status-dot">OK</div>
+                <div>
+                  <strong>${card.coverage} ${card.category}</strong>
+                  <span>${card.carrier} / ${card.member} / Group ${card.group} / Subscriber ${card.subscriber}</span>
+                </div>
+                <span class="status-label ${status.className}">${status.label}</span>
+              </button>
+            `;
+            },
+          )
+          .join("");
+      }
+
+      function renderAppointmentChecklist() {
+        const hasCards = cards.length > 0;
+        appointmentChecklist.innerHTML = `
+          <div class="receiver-row">
+            <div class="status-dot">${hasCards ? "OK" : "--"}</div>
+            <div><strong>Insurance ready</strong><span>${hasCards ? "Packet available" : "No cards shared"}</span></div>
+            <span class="status-label ${hasCards ? "verified" : "not"}">${hasCards ? "Verified" : "Not verified"}</span>
+          </div>
+          <div class="receiver-row">
+            <div class="status-dot">OK</div>
+            <div><strong>ID ready</strong><span>ClearCard ID matched</span></div>
+            <span class="status-label verified">Verified</span>
+          </div>
+          <div class="receiver-row">
+            <div class="status-dot">?</div>
+            <div><strong>Referral needed?</strong><span>Confirm by visit type</span></div>
+            <span class="status-label pending">Pending review</span>
+          </div>
+          <div class="receiver-row">
+            <div class="status-dot">--</div>
+            <div><strong>Copay estimate</strong><span>Unavailable</span></div>
+            <span class="status-label not">Not verified</span>
+          </div>
+          <div class="receiver-row">
+            <div class="status-dot">!</div>
+            <div><strong>Forms needed</strong><span>Intake packet may apply</span></div>
+            <span class="status-label needs">Needs update</span>
+          </div>
+        `;
+      }
+
+      function renderInsuranceDetail(index) {
+        const card = cards[index] || cards[0];
+        if (!card) {
+          insuranceDetail.innerHTML = `<div class="empty-state">No insurance card selected.</div>`;
+          return;
+        }
+        selectedClinicCardIndex = cards.indexOf(card);
+        const status = verificationStatus(card, selectedClinicCardIndex);
+        insuranceDetail.innerHTML = `
+          <span class="badge ${categoryClass(card.category)}">${card.coverage} ${card.category}</span>
+          <span class="status-label ${status.className}">${status.label}</span>
+          <h4>${card.carrier}</h4>
+          <p class="muted">${card.plan}</p>
+          <div class="detail-grid">
+            <div class="detail"><span>Member ID</span><strong>${card.member}</strong></div>
+            <div class="detail"><span>Group number</span><strong>${card.group}</strong></div>
+            <div class="detail"><span>Subscriber</span><strong>${card.subscriber}</strong></div>
+            <div class="detail"><span>Coverage order</span><strong>${card.coverage}</strong></div>
+          </div>
+          <div class="image-strip">
+            <button class="mini-image card-preview-button" type="button" data-card-side="front">${card.front ? `<img src="${card.front}" alt="Uploaded front of ${card.carrier} card" />` : "<span>Front card image</span><span>Not uploaded</span>"}</button>
+            <button class="mini-image card-preview-button" type="button" data-card-side="back">${card.back ? `<img src="${card.back}" alt="Uploaded back of ${card.carrier} card" />` : "<span>Back card image</span><span>Not uploaded</span>"}</button>
+          </div>
+        `;
+      }
+
+      function openCardPreview(side) {
+        const card = cards[selectedClinicCardIndex] || cards[0];
+        if (!card) return;
+        const image = side === "front" ? card.front : card.back;
+        const label = side === "front" ? "Front" : "Back";
+        cardModalTitle.textContent = `${label} of ${card.carrier}`;
+        cardModalImage.innerHTML = `
+          <div class="mini-image">
+            ${image ? `<img src="${image}" alt="${label} of ${card.carrier} card" />` : `<span>${label} card image</span><span>Not uploaded</span>`}
+          </div>
+        `;
+        cardModal.classList.add("active");
+      }
+
+      document.querySelectorAll("[data-screen]").forEach((button) => {
+        button.addEventListener("click", () => showScreen(button.dataset.screen));
+      });
+
+      document.querySelectorAll("[data-auth-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
+            tab.classList.toggle("active", tab === button);
+          });
+          document.querySelectorAll(".auth-panel").forEach((panel) => {
+            panel.classList.toggle("active", panel.id === `auth-${button.dataset.authTab}`);
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-clinic-auth-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          showClinicAuthTab(button.dataset.clinicAuthTab);
+        });
+      });
+
+      document.querySelectorAll("[data-clinic-role-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          showClinicRoleTab(button.dataset.clinicRoleTab);
+        });
+      });
+
+      document.querySelector("[data-create-profile]").addEventListener("click", async () => {
+        if (!firebaseReady) {
+          showToast("Firebase is not connected");
+          return;
+        }
+        const profile = buildProfileFromCreateForm();
+        try {
+          const credential = await firebase.createUserWithEmailAndPassword(firebase.auth, profile.email, profile.password);
+          await saveProfileForUser(credential.user, profile);
+          document.querySelector("#login-email").value = profile.email;
+          document.querySelector("#login-password").value = "";
+          finishPatientLogin(profile, credential.user);
+          showToast("Profile created");
+        } catch (error) {
+          showToast(error.message.replace("Firebase: ", ""));
+        }
+      });
+
+      document.querySelector("[data-login-action]").addEventListener("click", async () => {
+        if (!firebaseReady) {
+          showToast("Firebase is not connected");
+          return;
+        }
+        const email = document.querySelector("#login-email").value.trim();
+        const password = document.querySelector("#login-password").value;
+        try {
+          const credential = await firebase.signInWithEmailAndPassword(firebase.auth, email, password);
+          const profile = await loadProfileForUser(credential.user);
+          finishPatientLogin(profile, credential.user);
+        } catch (error) {
+          showToast(error.message.replace("Firebase: ", ""));
+        }
+      });
+
+      document.querySelector("#save-profile-info").addEventListener("click", async () => {
+        const updatedProfile = {
+          ...demoPatient,
+          phone: document.querySelector("#profile-phone").value.trim() || "Not added",
+          address: document.querySelector("#profile-address").value.trim() || "Not added",
+          emergency: document.querySelector("#profile-emergency").value.trim() || "Not added",
+          pharmacy: document.querySelector("#profile-pharmacy").value.trim() || "Not added",
+          notes: document.querySelector("#profile-notes").value.trim() || "Not added",
+        };
+        applyProfile(updatedProfile);
+        if (firebaseReady && activeFirebaseUser) {
+          try {
+            await saveProfileForUser(activeFirebaseUser, updatedProfile);
+            showToast("Profile info saved");
+          } catch (error) {
+            showToast(error.message.replace("Firebase: ", ""));
+          }
+          return;
+        }
+        showToast("Profile info updated");
+      });
+
+      document.querySelector("[data-clinic-demo]").addEventListener("click", () => {
+        renderEmployees();
+        showClinicAuthTab("clinic");
+        showScreen("clinic-login");
+      });
+
+      document.querySelector("[data-clinic-entry-action]").addEventListener("click", () => {
+        syncClinicLoginId();
+        showClinicRoleTab("admin");
+        showScreen("clinic-role-login");
+      });
+
+      document.querySelector("[data-back-clinic-entry]").addEventListener("click", () => {
+        showClinicAuthTab("clinic");
+        showScreen("clinic-login");
+      });
+
+      document.querySelector("[data-clinic-signup-action]").addEventListener("click", () => {
+        const role = "Admin";
+        const adminName = document.querySelector("#new-clinic-admin").value.trim() || "Clinic Admin";
+        clinicProfile = {
+          id: generateClinicId(),
+          name: document.querySelector("#new-clinic-name").value.trim() || "Demo Care Clinic",
+          address: document.querySelector("#new-clinic-address").value.trim() || "Demo clinic address",
+          phone: document.querySelector("#new-clinic-phone").value.trim() || "(555) 555-0120",
+          admin: adminName,
+          email: document.querySelector("#new-clinic-email").value.trim() || "admin@clinic.example",
+        };
+        clinicEmployees = [
+          {
+            name: adminName,
+            email: clinicProfile.email,
+            role,
+            phone: clinicProfile.phone,
+            staffId: generateStaffId(role),
+            status: "Active",
+          },
+        ];
+        isLoggedIn = false;
+        activeRole = "";
+        activeFirebaseUser = null;
+        cards = [];
+        clinicLookupComplete = false;
+        document.body.classList.remove("logged-in");
+        document.body.classList.add("logged-out", "clinic-mode");
+        renderEmployees();
+        showClinicRoleTab("admin");
+        showScreen("clinic-role-login");
+        showToast("Clinic created");
+      });
+
+      document.querySelector("[data-clinic-admin-login-action]").addEventListener("click", () => {
+        clinicProfile.id = document.querySelector("#admin-clinic-login-id").value.trim().toUpperCase() || clinicProfile.id;
+        clinicProfile.email = document.querySelector("#admin-login-email").value.trim() || clinicProfile.email;
+        isLoggedIn = true;
+        activeRole = "clinic";
+        activeFirebaseUser = null;
+        cards = [];
+        clinicLookupComplete = false;
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in", "clinic-mode");
+        renderEmployees();
+        showScreen("clinic-admin");
+        showToast("Admin logged in");
+      });
+
+      document.querySelectorAll("[data-clinic-login]").forEach((button) => {
+        button.addEventListener("click", () => {
+          isLoggedIn = false;
+          activeRole = "";
+          activeFirebaseUser = null;
+          document.body.classList.remove("logged-in", "clinic-mode");
+          document.body.classList.add("logged-out");
+          showScreen("clinic-login");
+        });
+      });
+
+      document.querySelectorAll("[data-patient-login]").forEach((button) => {
+        button.addEventListener("click", () => {
+          isLoggedIn = false;
+          activeRole = "";
+          activeFirebaseUser = null;
+          document.body.classList.remove("logged-in", "clinic-mode");
+          document.body.classList.add("logged-out");
+          showScreen("login");
+        });
+      });
+
+      document.querySelectorAll("[data-sign-out]").forEach((button) => {
+        button.addEventListener("click", () => {
+          isLoggedIn = false;
+          activeRole = "";
+          activeFirebaseUser = null;
+          cards = [];
+          document.body.classList.remove("logged-in", "clinic-mode");
+          document.body.classList.add("logged-out");
+          renderCards();
+          renderCallView();
+          showScreen("login");
+          showToast("Signed out");
+        });
+      });
+
+      document.querySelector("[data-clinic-login-action]").addEventListener("click", () => {
+        clinicProfile.id = document.querySelector("#employee-clinic-login-id").value.trim().toUpperCase() || clinicProfile.id;
+        isLoggedIn = true;
+        activeRole = "clinic";
+        activeFirebaseUser = null;
+        cards = [];
+        clinicLookupComplete = false;
+        applyProfile({ ...seedPatient });
+        clearCardIdInput.value = "";
+        selectedClinicCardIndex = 0;
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in", "clinic-mode");
+        renderCards();
+        renderCallView();
+        showPortalStage("lookup");
+        showScreen("clinic");
+      });
+
+      document.querySelector("[data-open-reception]").addEventListener("click", () => {
+        cards = [];
+        clinicLookupComplete = false;
+        clearCardIdInput.value = "";
+        showPortalStage("lookup");
+        showScreen("clinic");
+      });
+
+      document.querySelector("#add-employee").addEventListener("click", () => {
+        const role = document.querySelector("#employee-role").value.trim() || "Receptionist";
+        const employee = {
+          name: document.querySelector("#employee-name").value.trim() || "New Employee",
+          email: document.querySelector("#employee-email").value.trim() || "employee@clinic.example",
+          role,
+          phone: document.querySelector("#employee-phone").value.trim() || "",
+          staffId: generateStaffId(role),
+          status: "Active",
+        };
+        clinicEmployees.push(employee);
+        document.querySelector("#employee-name").value = "";
+        document.querySelector("#employee-email").value = "";
+        document.querySelector("#employee-role").value = "";
+        document.querySelector("#employee-phone").value = "";
+        renderEmployees();
+        showToast(`${employee.staffId} assigned`);
+      });
+
+      document.querySelector("#lookup-id").addEventListener("click", async () => {
+        const requestedId = clearCardIdInput.value.trim().toUpperCase();
+        if (!requestedId) {
+          showToast("Enter a ClearCard ID");
+          return;
+        }
+        cards = [];
+        selectedClinicCardIndex = 0;
+        clinicLookupComplete = false;
+        renderReceiver();
+        try {
+          const result = await loadProfileByClearCardId(requestedId);
+          if (!result) {
+            showToast("No patient found for that ID");
+            return;
+          }
+          cards = result.cards;
+          clinicLookupComplete = true;
+          applyProfile(result.profile);
+          selectedClinicCardIndex = 0;
+          renderCards();
+          renderCallView();
+          renderReceiver();
+          showPortalStage("verify");
+          showToast("Patient found");
+        } catch (error) {
+          console.error("ClearCard ID lookup failed:", error);
+          showToast(error.message || "Lookup failed");
+        }
+      });
+
+      document.querySelector("#verify-patient").addEventListener("click", () => {
+        selectedClinicCardIndex = 0;
+        showPortalStage("dashboard");
+        showToast("Verification complete");
+      });
+
+      document.querySelector("#reset-portal").addEventListener("click", () => {
+        clearCardIdInput.value = "";
+        clearClinicPacket();
+        showPortalStage("lookup");
+      });
+
+      document.querySelector("#back-to-verify").addEventListener("click", () => {
+        showPortalStage("verify");
+      });
+
+      document.querySelector("#back-to-lookup").addEventListener("click", () => {
+        clearCardIdInput.value = "";
+        clearClinicPacket();
+        showPortalStage("lookup");
+      });
+
+      document.querySelector("#send-ehr").addEventListener("click", () => {
+        document.querySelector("#ehr-status").textContent =
+          "Future integration concept — insurance packet would be queued for Intergy / EHR handoff.";
+        showToast("Future EHR handoff simulated");
+      });
+
+      receiverList.addEventListener("click", (event) => {
+        const selectedRow = event.target.closest("[data-clinic-card]");
+        if (!selectedRow) return;
+        selectedClinicCardIndex = Number(selectedRow.dataset.clinicCard);
+        renderReceiver();
+        renderInsuranceDetail(selectedClinicCardIndex);
+      });
+
+      insuranceDetail.addEventListener("click", (event) => {
+        const previewButton = event.target.closest("[data-card-side]");
+        if (!previewButton) return;
+        openCardPreview(previewButton.dataset.cardSide);
+      });
+
+      document.querySelector("#close-card-modal").addEventListener("click", () => {
+        cardModal.classList.remove("active");
+      });
+
+      cardModal.addEventListener("click", (event) => {
+        if (event.target === cardModal) cardModal.classList.remove("active");
+      });
+
+      cardList.addEventListener("click", async (event) => {
+        const removeButton = event.target.closest("[data-remove-index]");
+        if (!removeButton) return;
+        const index = Number(removeButton.dataset.removeIndex);
+        const removed = cards.splice(index, 1)[0];
+        renderCards();
+        renderCallView();
+        renderReceiver();
+        await saveCurrentPatientPacket(`${removed.carrier} removed`);
+      });
+
+      document.querySelectorAll("[data-coverage]").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedCoverage = button.dataset.coverage;
+          document.querySelectorAll("[data-coverage]").forEach((option) => {
+            option.classList.toggle("active", option === button);
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-category]").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedCategory = button.dataset.category;
+          document.querySelectorAll("[data-category]").forEach((option) => {
+            option.classList.toggle("active", option === button);
+          });
+        });
+      });
+
+      document.querySelector("#sort-primary").addEventListener("click", () => {
+        cards.sort((a, b) => coverageRank(a.coverage) - coverageRank(b.coverage));
+        renderCards();
+        saveCurrentPatientPacket("Coverage order sorted");
+      });
+
+      function previewUpload(input, key, labelId) {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+          uploads[key] = reader.result;
+          document.querySelector(`#${labelId}`).innerHTML = `<img src="${reader.result}" alt="${key} card preview" />`;
+        });
+        reader.readAsDataURL(file);
+      }
+
+      document.querySelector("#front-upload").addEventListener("change", (event) => {
+        previewUpload(event.target, "front", "front-label");
+      });
+
+      document.querySelector("#back-upload").addEventListener("change", (event) => {
+        previewUpload(event.target, "back", "back-label");
+      });
+
+      document.querySelector("#card-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        cards.unshift({
+          carrier: form.get("carrier") || "Sample Health",
+          plan: form.get("plan") || "Sample Plan",
+          coverage: selectedCoverage,
+          category: selectedCategory,
+          member: form.get("member") || "MEM-0000",
+          group: form.get("group") || "GRP-0000",
+          subscriber: demoPatient.name,
+          front: uploads.front,
+          back: uploads.back,
+        });
+        renderCards();
+        renderCallView();
+        renderReceiver();
+        showScreen("wallet");
+        await saveCurrentPatientPacket("Card saved with placeholder data");
+      });
+
+      renderCards();
+      renderCallView();
+      showPortalStage("lookup");
+      initializeFirebaseServices();
+    </script>
+  </body>
+</html>

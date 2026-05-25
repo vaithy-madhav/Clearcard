@@ -1,0 +1,26 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="icon-bg" x1="184" y1="128" x2="848" y2="904" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7664FF"/>
+      <stop offset="0.52" stop-color="#F36AB6"/>
+      <stop offset="1" stop-color="#46A3FF"/>
+    </linearGradient>
+    <radialGradient id="icon-light" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(270 198) rotate(54) scale(610)">
+      <stop stop-color="white" stop-opacity="0.72"/>
+      <stop offset="0.32" stop-color="white" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icon-shadow" x="138" y="178" width="748" height="742" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="44" stdDeviation="44" flood-color="#241C64" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="96" y="96" width="832" height="832" rx="224" fill="url(#icon-bg)"/>
+  <rect x="96" y="96" width="832" height="832" rx="224" fill="url(#icon-light)"/>
+  <rect x="126" y="126" width="772" height="772" rx="200" stroke="white" stroke-opacity="0.38" stroke-width="12"/>
+  <g filter="url(#icon-shadow)">
+    <path d="M280 330L526 222L720 324V548C720 675 639 753 499 798C360 753 280 675 280 548V330Z" fill="white" fill-opacity="0.18" stroke="white" stroke-opacity="0.82" stroke-width="22" stroke-linejoin="round"/>
+    <rect x="244" y="312" width="536" height="360" rx="88" fill="white" fill-opacity="0.22" stroke="white" stroke-opacity="0.58" stroke-width="18"/>
+    <path d="M384 496H640M512 368V624" stroke="white" stroke-width="48" stroke-linecap="round"/>
+    <path d="M324 662C447 612 566 612 690 662M300 404C392 446 470 446 556 404" stroke="white" stroke-opacity="0.48" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

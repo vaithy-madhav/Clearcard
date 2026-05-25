@@ -1,2 +1,0 @@
-# Clearcard
-# ClearCard  ClearCard is a healthcare-tech prototype designed to simplify insurance management during medical appointment scheduling.  Features: - Store multiple insurance plans - Mark primary and secondary coverage - Organize medical, dental, and vision plans - Simplified appointment-call display - Mobile-style UI  Built as a student healthcare technology project exploring digital health workflows.
